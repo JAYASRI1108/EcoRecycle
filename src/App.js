@@ -44,7 +44,6 @@ function PublicLayout() {
   return (
     <>
       <Outlet />
-      <Footer />
     </>
   );
 }

@@ -77,16 +77,6 @@ function Navbar() {
                 <NavLink to="/challenge" className="nav-link">Eco Challenge</NavLink>
               </li>
             )}
-            {canUseUserFeatures && (
-              <li className="nav-item">
-                <NavLink to="/profile/pickup-activity" className="nav-link">Pickup Activity</NavLink>
-              </li>
-            )}
-            {canUseUserFeatures && (
-              <li className="nav-item">
-                <NavLink to="/profile/reward-history" className="nav-link">Reward History</NavLink>
-              </li>
-            )}
             {canManageRequests && (
               <li className="nav-item">
                 <NavLink to={dashboardPath} className="nav-link">Dashboard</NavLink>
