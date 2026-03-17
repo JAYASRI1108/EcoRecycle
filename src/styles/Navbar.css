@@ -1,0 +1,43 @@
+.app-navbar {
+  background: rgba(250, 253, 250, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(55, 125, 71, 0.12);
+}
+
+.app-navbar .navbar-brand {
+  letter-spacing: 0.2px;
+}
+
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 0.75rem;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 0.2rem;
+  box-shadow: 0 8px 18px rgba(29, 111, 60, 0.12);
+}
+
+.app-navbar .nav-link {
+  border-radius: 999px;
+  color: #285339;
+  font-weight: 600;
+  padding: 0.5rem 0.9rem;
+}
+
+.app-navbar .nav-link.active,
+.app-navbar .nav-link:hover {
+  color: #196b33;
+  background: rgba(33, 115, 56, 0.1);
+}
+
+@media (max-width: 991.98px) {
+  .app-navbar .navbar-collapse {
+    background: #ffffff;
+    border: 1px solid rgba(55, 125, 71, 0.12);
+    border-radius: 1rem;
+    margin-top: 0.75rem;
+    padding: 1rem;
+    box-shadow: 0 14px 30px rgba(20, 60, 30, 0.08);
+  }
+}

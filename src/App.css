@@ -1,38 +1,45 @@
-.App {
-  text-align: center;
+body {
+  background: linear-gradient(180deg, #f7fbf7 0%, #edf5ef 100%);
+  color: #183123;
+  overflow-x: hidden;
 }
 
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+a {
+  text-decoration: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
+img,
+iframe {
+  max-width: 100%;
+}
+
+.card {
+  border-radius: 1.25rem;
+}
+
+.card-body {
+  border-radius: inherit;
+}
+
+.table thead th {
+  white-space: nowrap;
+}
+
+.display-6,
+.display-5 {
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 767.98px) {
+  .display-5 {
+    font-size: 2.1rem;
   }
-}
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
-}
-
-.App-link {
-  color: #61dafb;
-}
-
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
+  .display-6 {
+    font-size: 1.8rem;
   }
-  to {
-    transform: rotate(360deg);
+
+  .table-responsive {
+    font-size: 0.94rem;
   }
 }
