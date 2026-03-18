@@ -14,7 +14,7 @@ function Signin() {
   const { signIn } = useAuth();
   const { notify } = useNotifications();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
 
@@ -24,7 +24,7 @@ function Signin() {
       return;
     }
 
-    const result = signIn({ email, password });
+    const result = await signIn({ email, password });
     if (!result.ok) {
       setError(result.message);
       setValidated(true);

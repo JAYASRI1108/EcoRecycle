@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
+import {
+  calculatePoints,
+  createWasteEntry,
+  fetchPickupRequests,
+  fetchWasteEntries,
+  updatePickupRequest,
+} from "../utils/apiData";
 
 function ViewRequests({ embedded = false, showHeader = true, roleView }) {
   const { currentUser } = useAuth();
@@ -15,36 +20,41 @@ function ViewRequests({ embedded = false, showHeader = true, roleView }) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
   const { notify } = useNotifications();
-  const API = `${API_BASE_URL}/pickupRequests`;
 
   useEffect(() => {
     setStatusFilter(defaultStatusFilter);
   }, [defaultStatusFilter]);
 
   const fetchRequests = useCallback(async () => {
-    const res = await axios.get(API);
-    setRequests(res.data);
-  }, [API]);
+    const data = await fetchPickupRequests();
+    setRequests(data);
+  }, []);
 
   useEffect(() => {
-    fetchRequests();
+    fetchRequests().catch(() => {
+      setRequests([]);
+    });
   }, [fetchRequests]);
 
   const updateStatus = async (id, status) => {
-    await axios.patch(`${API}/${id}`, { status });
+    await updatePickupRequest(id, { status });
 
     if (status === "Accepted") {
       const req = requests.find((request) => request.id === id);
       const points = calculatePoints(req.wasteType, req.weight);
-      const wasteEntry = {
-        userId: req.userId,
-        userName: req.userName,
-        userEmail: req.userEmail,
-        wasteType: req.wasteType,
-        quantity: req.weight,
-        points
-      };
-      await axios.post(`${API_BASE_URL}/waste`, wasteEntry);
+      const existingWaste = await fetchWasteEntries();
+      const alreadyCreated = existingWaste.some((item) => item.requestId === id);
+      if (!alreadyCreated) {
+        await createWasteEntry({
+          requestId: id,
+          userId: req.userId,
+          userName: req.userName,
+          userEmail: req.userEmail,
+          wasteType: req.wasteType,
+          quantity: req.weight,
+          points
+        });
+      }
       notify({
         title: "Pickup accepted",
         message: `${req.wasteType} pickup has been accepted.`
@@ -58,16 +68,7 @@ function ViewRequests({ embedded = false, showHeader = true, roleView }) {
       });
     }
 
-    fetchRequests();
-  };
-
-  const calculatePoints = (type, qty) => {
-    qty = Number(qty);
-    if (type === "Plastic") return qty * 10;
-    if (type === "Paper") return qty * 5;
-    if (type === "Glass") return qty * 8;
-    if (type === "Metal") return qty * 12;
-    return 0;
+    await fetchRequests();
   };
 
   const getStatusBadgeClass = (status) => {

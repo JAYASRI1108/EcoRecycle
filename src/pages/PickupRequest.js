@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
+import { createPickupRequest } from "../utils/apiData";
 
 const locationOptions = [
   {
@@ -38,7 +37,6 @@ function PickupRequest() {
   const [formSuccess, setFormSuccess] = useState("");
   const { notify } = useNotifications();
 
-  const API = `${API_BASE_URL}/pickupRequests`;
   const selectedLocation = useMemo(
     () => locationOptions.find((item) => item.city === city) || locationOptions[0],
     [city]
@@ -156,7 +154,7 @@ function PickupRequest() {
     }
 
     try {
-      await axios.post(API, newRequest);
+      await createPickupRequest(newRequest);
       setFormSuccess("Pickup request submitted successfully.");
       notify({
         title: "Pickup scheduled",

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
 import { useNotifications } from "../context/NotificationContext";
 import { useAuth } from "../context/AuthContext";
+import { createChallenge, deleteChallenge as removeChallenge, fetchChallenges } from "../utils/apiData";
 
 function CleanAreaChallenge() {
   const [beforeImage, setBeforeImage] = useState(null);
@@ -12,19 +11,11 @@ function CleanAreaChallenge() {
   const afterInputRef = useRef(null);
   const { notify } = useNotifications();
   const { currentUser } = useAuth();
-  const API = `${API_BASE_URL}/challenges`;
 
-  const fetchChallenges = useCallback(async () => {
-    try {
-      const res = await axios.get(API);
-      const userChallenges = Array.isArray(res.data)
-        ? res.data.filter((item) => item.userId === currentUser?.id)
-        : [];
-      setChallenges(userChallenges);
-    } catch (error) {
-      console.error("Failed to load challenges:", error);
-    }
-  }, [API, currentUser?.id]);
+  const loadChallenges = useCallback(async () => {
+    const userChallenges = (await fetchChallenges()).filter((item) => item.userId === currentUser?.id);
+    setChallenges(userChallenges);
+  }, [currentUser?.id]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,7 +35,7 @@ function CleanAreaChallenge() {
     }
 
     try {
-      await axios.post(API, {
+      await createChallenge({
         userId: currentUser.id,
         userName: currentUser.name || currentUser.username,
         userEmail: currentUser.email,
@@ -52,7 +43,7 @@ function CleanAreaChallenge() {
         after: afterImage,
       });
 
-      fetchChallenges();
+      await loadChallenges();
       setBeforeImage(null);
       setAfterImage(null);
       if (beforeInputRef.current) beforeInputRef.current.value = "";
@@ -80,8 +71,8 @@ function CleanAreaChallenge() {
         return;
       }
 
-      await axios.delete(`${API}/${id}`);
-      fetchChallenges();
+      await removeChallenge(id);
+      await loadChallenges();
       notify({ title: "Submission deleted", message: "Challenge entry removed successfully.", variant: "secondary" });
     } catch (error) {
       notify({ title: "Delete failed", message: "Failed to delete challenge.", variant: "danger" });
@@ -90,8 +81,10 @@ function CleanAreaChallenge() {
   };
 
   useEffect(() => {
-    fetchChallenges();
-  }, [fetchChallenges]);
+    loadChallenges().catch(() => {
+      setChallenges([]);
+    });
+  }, [loadChallenges]);
 
   const fileToDataUrl = (file) =>
     new Promise((resolve, reject) => {

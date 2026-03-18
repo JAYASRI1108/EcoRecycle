@@ -1,24 +1,16 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
+import { fetchPickupRequests } from "../utils/apiData";
 
 function UserPickupActivityPage() {
   const { currentUser } = useAuth();
   const [requests, setRequests] = useState([]);
 
   useEffect(() => {
-    const loadRequests = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/pickupRequests`);
-        setRequests(res.data.filter((item) => item.userId === currentUser?.id));
-      } catch {
-        setRequests([]);
-      }
-    };
-
-    loadRequests();
+    fetchPickupRequests()
+      .then((items) => setRequests(items.filter((item) => item.userId === currentUser?.id)))
+      .catch(() => setRequests([]));
   }, [currentUser]);
 
   const pendingCount = requests.filter((item) => item.status === "Pending").length;

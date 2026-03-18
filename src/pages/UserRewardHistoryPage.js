@@ -1,17 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { fetchRewardHistory } from "../utils/apiData";
 
 function UserRewardHistoryPage() {
   const { currentUser } = useAuth();
   const [rewardHistory, setRewardHistory] = useState([]);
 
   useEffect(() => {
-    try {
-      setRewardHistory(JSON.parse(window.localStorage.getItem(`eco_reward_history_${currentUser?.id}`) || "[]"));
-    } catch {
+    if (!currentUser?.id) {
       setRewardHistory([]);
+      return;
     }
+
+    fetchRewardHistory()
+      .then((items) => setRewardHistory(items.filter((item) => item.userId === currentUser.id)))
+      .catch(() => setRewardHistory([]));
   }, [currentUser]);
 
   const totalRedeemedPoints = rewardHistory.reduce((sum, item) => sum + Number(item.cost || 0), 0);

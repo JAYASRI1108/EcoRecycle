@@ -15,7 +15,7 @@ function Signup() {
   const { signUp } = useAuth();
   const { notify } = useNotifications();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const form = e.currentTarget;
 
@@ -25,7 +25,7 @@ function Signup() {
       return;
     }
 
-    const result = signUp({ username, email, password, role });
+    const result = await signUp({ username, email, password, role });
     if (!result.ok) {
       setError(result.message);
       setValidated(true);

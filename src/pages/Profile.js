@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
 import { Link } from "react-router-dom";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
+import { fetchPickupRequests, fetchRewardHistory, fetchWasteEntries } from "../utils/apiData";
 
 function StatCard({ tone, label, value, description }) {
   return (
@@ -25,29 +24,26 @@ function Profile() {
   const [rewardHistory, setRewardHistory] = useState([]);
 
   useEffect(() => {
-    try {
-      setRewardHistory(JSON.parse(window.localStorage.getItem(`eco_reward_history_${currentUser?.id}`) || "[]"));
-    } catch {
+    if (!currentUser?.id) {
       setRewardHistory([]);
+      return;
     }
+
+    fetchRewardHistory()
+      .then((items) => setRewardHistory(items.filter((item) => item.userId === currentUser.id)))
+      .catch(() => setRewardHistory([]));
   }, [currentUser]);
 
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [requestsRes, wasteRes] = await Promise.all([
-          axios.get(`${API_BASE_URL}/pickupRequests`),
-          axios.get(`${API_BASE_URL}/waste`)
-        ]);
-        setRequests(requestsRes.data);
-        setWasteEntries(wasteRes.data);
-      } catch {
+    Promise.all([fetchPickupRequests(), fetchWasteEntries()])
+      .then(([requestItems, wasteItems]) => {
+        setRequests(requestItems);
+        setWasteEntries(wasteItems);
+      })
+      .catch(() => {
         setRequests([]);
         setWasteEntries([]);
-      }
-    };
-
-    loadData();
+      });
   }, [currentUser]);
 
   const isAdmin = currentUser?.role === "admin";

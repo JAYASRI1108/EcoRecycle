@@ -1,23 +1,14 @@
 import { useEffect, useState } from "react";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
+import { fetchPickupRequests } from "../utils/apiData";
 
 function CollectorDashboard() {
   const [requests, setRequests] = useState([]);
-  const API = `${API_BASE_URL}/pickupRequests`;
 
   useEffect(() => {
-    const loadRequests = async () => {
-      try {
-        const res = await axios.get(API);
-        setRequests(res.data);
-      } catch {
-        setRequests([]);
-      }
-    };
-
-    loadRequests();
-  }, [API]);
+    fetchPickupRequests()
+      .then(setRequests)
+      .catch(() => setRequests([]));
+  }, []);
 
   const acceptedRequests = requests.filter((req) => req.status === "Accepted");
   const collectedRequests = requests.filter((req) => req.status === "Collected");

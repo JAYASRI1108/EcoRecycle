@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { createUser, fetchUsers, normalizeUser, updateUser } from "../utils/apiData";
 
 const AuthContext = createContext(null);
 
@@ -48,18 +49,45 @@ const writeJson = (key, value) => {
 };
 
 export function AuthProvider({ children }) {
-  const [users, setUsers] = useState(() => readJson(STORAGE_KEYS.users, defaultUsers));
+  const [users, setUsers] = useState([]);
   const [currentUser, setCurrentUser] = useState(() => readJson(STORAGE_KEYS.currentUser, null));
+  const [authReady, setAuthReady] = useState(false);
 
   useEffect(() => {
-    if (!window.localStorage.getItem(STORAGE_KEYS.users)) {
-      writeJson(STORAGE_KEYS.users, defaultUsers);
-    }
+    let active = true;
+
+    const loadUsers = async () => {
+      try {
+        const apiUsers = await fetchUsers();
+        const mergedUsers = [...apiUsers];
+
+        for (const defaultUser of defaultUsers) {
+          if (!mergedUsers.some((item) => item.email.toLowerCase() === defaultUser.email.toLowerCase())) {
+            const createdUser = await createUser(defaultUser);
+            mergedUsers.push(createdUser);
+          }
+        }
+
+        if (active) {
+          setUsers(mergedUsers.map(normalizeUser));
+        }
+      } catch {
+        if (active) {
+          setUsers(defaultUsers.map(normalizeUser));
+        }
+      } finally {
+        if (active) {
+          setAuthReady(true);
+        }
+      }
+    };
+
+    loadUsers();
+
+    return () => {
+      active = false;
+    };
   }, []);
-
-  useEffect(() => {
-    writeJson(STORAGE_KEYS.users, users);
-  }, [users]);
 
   useEffect(() => {
     if (currentUser) {
@@ -69,7 +97,7 @@ export function AuthProvider({ children }) {
     }
   }, [currentUser]);
 
-  const signIn = ({ email, password }) => {
+  const signIn = async ({ email, password }) => {
     const user = users.find(
       (item) => item.email.toLowerCase() === email.toLowerCase() && item.password === password
     );
@@ -82,7 +110,7 @@ export function AuthProvider({ children }) {
     return { ok: true, user };
   };
 
-  const signUp = ({ username, email, password, role = "user" }) => {
+  const signUp = async ({ username, email, password, role = "user" }) => {
     const normalizedEmail = email.toLowerCase();
     const exists = users.some((item) => item.email.toLowerCase() === normalizedEmail);
 
@@ -99,9 +127,14 @@ export function AuthProvider({ children }) {
       role
     };
 
-    setUsers((prev) => [...prev, user]);
-    setCurrentUser(user);
-    return { ok: true, user };
+    try {
+      const createdUser = await createUser(user);
+      setUsers((prev) => [...prev, createdUser]);
+      setCurrentUser(createdUser);
+      return { ok: true, user: createdUser };
+    } catch {
+      return { ok: false, message: "Could not create the account. Check the API server." };
+    }
   };
 
   const signOut = () => {
@@ -115,6 +148,7 @@ export function AuthProvider({ children }) {
       setUsers((existing) =>
         existing.map((item) => (item.id === prev.id ? nextUser : item))
       );
+      updateUser(prev.id, updates).catch(() => {});
       return nextUser;
     });
   };
@@ -122,6 +156,7 @@ export function AuthProvider({ children }) {
   const value = {
     users,
     currentUser,
+    authReady,
     isAuthenticated: Boolean(currentUser),
     signIn,
     signUp,

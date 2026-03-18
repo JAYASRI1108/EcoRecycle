@@ -1,28 +1,22 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
+import { deleteWasteEntry, fetchWasteEntries } from "../utils/apiData";
 
 function WasteReward() {
     const { currentUser } = useAuth();
     const [wasteList, setWasteList] = useState([]);
 
-    const API = `${API_BASE_URL}/waste`;
-
     useEffect(() => {
-        const loadWaste = async () => {
-            const res = await axios.get(API);
-            setWasteList(res.data.filter((item) => item.userId === currentUser?.id));
-        };
-
-        loadWaste();
-    }, [API, currentUser]);
+        fetchWasteEntries()
+            .then((items) => setWasteList(items.filter((item) => item.userId === currentUser?.id)))
+            .catch(() => setWasteList([]));
+    }, [currentUser]);
 
     const deleteWaste = async (id) => {
-        await axios.delete(`${API}/${id}`);
-        const res = await axios.get(API);
-        setWasteList(res.data.filter((item) => item.userId === currentUser?.id));
+        await deleteWasteEntry(id);
+        const items = await fetchWasteEntries();
+        setWasteList(items.filter((item) => item.userId === currentUser?.id));
     };
 
     const totalWaste = wasteList.reduce((sum, item) => sum + Number(item.quantity), 0);

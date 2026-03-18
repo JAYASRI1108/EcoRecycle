@@ -1,16 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import axios from "axios";
-import API_BASE_URL from "../config/api";
 import { useAuth } from "../context/AuthContext";
 import { useNotifications } from "../context/NotificationContext";
+import { createId, createRewardHistoryEntry, fetchRewardHistory, fetchWasteEntries } from "../utils/apiData";
 
 function RewardRedeem() {
   const { currentUser } = useAuth();
   const [earnedPoints, setEarnedPoints] = useState(0);
-  const rewardHistoryKey = `eco_reward_history_${currentUser?.id || "guest"}`;
-  const [history, setHistory] = useState(() => {
-    return [];
-  });
+  const [history, setHistory] = useState([]);
   const [message, setMessage] = useState("");
   const { notify } = useNotifications();
 
@@ -24,32 +20,31 @@ function RewardRedeem() {
   ];
 
   useEffect(() => {
-    try {
-      setHistory(JSON.parse(window.localStorage.getItem(rewardHistoryKey) || "[]"));
-    } catch {
+    if (!currentUser?.id) {
       setHistory([]);
+      return;
     }
-  }, [rewardHistoryKey]);
 
-  useEffect(() => {
-    const loadPoints = async () => {
-      try {
-        const res = await axios.get(`${API_BASE_URL}/waste`);
-        const total = res.data
-          .filter((item) => item.userId === currentUser?.id)
-          .reduce((sum, item) => sum + Number(item.points || 0), 0);
-        setEarnedPoints(total);
-      } catch {
-        setEarnedPoints(0);
-      }
-    };
-
-    loadPoints();
+    fetchRewardHistory()
+      .then((items) => setHistory(items.filter((item) => item.userId === currentUser.id)))
+      .catch(() => setHistory([]));
   }, [currentUser]);
 
   useEffect(() => {
-    window.localStorage.setItem(rewardHistoryKey, JSON.stringify(history));
-  }, [history, rewardHistoryKey]);
+    if (!currentUser?.id) {
+      setEarnedPoints(0);
+      return;
+    }
+
+    fetchWasteEntries()
+      .then((items) => {
+        const total = items
+          .filter((item) => item.userId === currentUser.id)
+          .reduce((sum, item) => sum + Number(item.points || 0), 0);
+        setEarnedPoints(total);
+      })
+      .catch(() => setEarnedPoints(0));
+  }, [currentUser]);
 
   const redeemedPoints = useMemo(
     () => history.reduce((sum, item) => sum + Number(item.cost || 0), 0),
@@ -57,7 +52,7 @@ function RewardRedeem() {
   );
   const availablePoints = Math.max(earnedPoints - redeemedPoints, 0);
 
-  const redeemReward = (reward) => {
+  const redeemReward = async (reward) => {
     if (availablePoints < reward.cost) {
       const failure = "Not enough points to redeem this reward.";
       setMessage(failure);
@@ -66,12 +61,13 @@ function RewardRedeem() {
     }
 
     const redemption = {
-      id: `reward-${Date.now()}`,
+      id: createId("reward"),
       userId: currentUser?.id,
       name: reward.name,
       cost: reward.cost
     };
 
+    await createRewardHistoryEntry(redemption);
     setHistory((current) => [...current, redemption]);
     setMessage(`You successfully redeemed ${reward.name}.`);
     notify({
