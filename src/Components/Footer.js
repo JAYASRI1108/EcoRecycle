@@ -45,7 +45,7 @@ function Footer() {
           ))}
         </div>
       </div>
-      <p className="footer-note">© 2026 EcoRecycler. All rights reserved.</p>
+      <p className="footer-note">2026 Jayasri_Developer. All rights reserved.</p>
     </footer>
   );
 }
